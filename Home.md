@@ -5,5 +5,4 @@ Fleece documentation and info is currently checked into the main repo as Markdow
 * [Performance Figures](https://github.com/couchbaselabs/fleece/blob/master/Performance.md)
 * [FAQ](https://github.com/couchbaselabs/fleece/blob/master/README.md#faq)
 * [Platform & compiler compatibility](https://github.com/couchbaselabs/fleece/blob/master/README.md#requirements--compatibility)
-
-Additional wiki pages are listed to the right...
+* [JSON delta compression spec](https://github.com/couchbaselabs/fleece/blob/master/Deltas.md)
