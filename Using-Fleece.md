@@ -8,7 +8,7 @@ To begin with, I'll explain the concepts behind the API without the language-spe
 
 ## 1. Values
 
-Fleece's data model is almost identical to [JSON](http://json.org/)'s, with the addition of a binary data (blob) type. This means Fleece has seven data types: **null**, **boolean**, **numbers**, **strings**, **data**, **arrays**, and **dictionaries**. Arrays can contain any type (and values don't have to have the same type), and dictionaries have strings as keys and values of any type.
+Fleece's data model is almost identical to [JSON](http://json.org/)'s, with the addition of a binary data (blob) type. This means Fleece has seven data types: **null**, **boolean**, **numbers**, **strings**, **data**, **arrays**, and **dictionaries**. Arrays can contain any types, and dictionaries have strings as keys and values of any types.
 
 ## 2. Parsing
 
@@ -151,7 +151,7 @@ If you want to distinguish between those failures and the case where `width` exi
 ```c++
 Value widthVal = root.asDict()["dimensions"].asArray()[0];
 if (widthVal.type() != kFLNumber)
-throw "missing or invalid width!"
+    throw "missing or invalid width!"
 width = widthVal.asDouble();
 ```
 
@@ -198,11 +198,11 @@ The idiom is that you use a `for` loop to construct the iterator, test whether i
 
 ```c++
 for (Array::iterator i(myArray); i; ++i) {
-doSomethingWith( *i );
+    doSomethingWith( *i );
 }
 
 for (Dict::iterator i(myDict); i; ++i) {
-doSomethingWith( i.key(), i.value() );
+    doSomethingWith( i.key(), i.value() );
 }
 ```
 
@@ -215,17 +215,17 @@ FLArrayIterator iter;
 FLArrayIterator_Begin(myArray, &iter);
 FLValue value;
 while (NULL != (value = FLArrayIterator_GetValue(&iter))) {
-doSomethingWith( value );
-FLArrayIterator_Next(&iter);
+    doSomethingWith( value );
+    FLArrayIterator_Next(&iter);
 }
 
 FLDictIterator iter;
 FLDictIterator_Begin(myDict, &iter);
 FLValue value;
 while (NULL != (value = FLDictIterator_GetValue(&iter))) {
-FLString key = FLDictIterator_GetKeyString(&iter);
-doSomethingWith( key, value );
-FLDictIterator_Next(&iter);
+    FLString key = FLDictIterator_GetKeyString(&iter);
+    doSomethingWith( key, value );
+    FLDictIterator_Next(&iter);
 }
 ```
 
