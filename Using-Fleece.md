@@ -180,6 +180,8 @@ Mutable collections have a group of `set`  methods to store values of different 
 
 > **Note:** Collections can contain `null` values, but not `NULL`.
 
+The setter API has changed recently. In the older form, each setter method has multiple variants to handle all the data types, e.g. `Array::setInt`, `Array::setString`, `Dict::setInt`, `Dict::setString`. In the newer form, the setter methods are type-agnostic: they're just given an index/key and return a special `Slot` reference; then there are other methods that take that `Slot` and store different types into it. For example, `array.setInt(0, 17)` would become `array.set(0).setInt(17)`.
+
 `MutableArray` and `MutableDict` also have the slightly-confusing-but-useful methods `getMutableArray` and `getMutableDict`. These are very useful when you have an immutable collection and want to make a mutable copy of it with some nested values changed.
 
 
