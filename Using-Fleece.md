@@ -1,4 +1,4 @@
-_Version 1.0 … 7 Feb 2019_
+_Version 1.1 … 3 April 2019_
 
 This document is a guide to the [Fleece](https://github.com/couchbaselabs/fleece) APIs for C and C++, at a higher level than the API docs in the headers.
 
