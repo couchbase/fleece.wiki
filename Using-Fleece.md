@@ -1,4 +1,4 @@
-_Version 1.1 … 3 April 2019_
+_Version 1.2 … 27 January 2020_
 
 This document is a guide to the [Fleece](https://github.com/couchbaselabs/fleece) APIs for C and C++, at a higher level than the API docs in the headers.
 
@@ -120,6 +120,8 @@ The constant `nullslice` represents a null slice.
 
 The C++ `alloc_slice` manages ref-counting automatically.
 
+There are a great number of utility methods on slices; look in `fleece/slice.hh` for details. Comparisons, matching, splitting, hex or base64 encoding...
+
 ### In C
 
 In C, these types are called `FLSlice` and `FLSliceResult`, and an `FLSlice` literal can be written as `FLSTR("something")`.
@@ -127,6 +129,8 @@ In C, these types are called `FLSlice` and `FLSliceResult`, and an `FLSlice` lit
 The constant `kFLSliceNull` represents a null slice.
 
 As usual, reference-counting is up to you in C: **whenever an `FLSliceResult` is returned from an API call,  you are responsible for calling `FLSliceResult_Release` when you're done with it.**
+
+There are only a couple of utility functions in C. `FLSlice_Equal` compares two slices for equality. `FLSlice_Compare` is a 3-way comparison, like `strcmp()`. You can create new ref-counted `FLSliceResults` with `FLSliceResult_New` and `FLSlice_Copy`.
 
 ## 3. Type Testing and Conversion
 
