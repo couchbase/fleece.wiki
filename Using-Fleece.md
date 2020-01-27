@@ -60,6 +60,8 @@ A typical workflow for updating persistent Fleece data is:
 
 If the persistent data doesn't exist yet, you'd initialize by creating a new empty mutable collection, then jumping to step 4.
 
+
+
 # II. C & C++ Types and Methods
 
 Now let's go into the actual details of the API. 
@@ -106,19 +108,25 @@ We need to mention a few support types that are lower-level than values. These a
 
 A `slice` is a simple struct consisting of a pointer and a length. All it does is point to a range of memory. It doesn't imply any ownership; it just says “over *here*, for *this* many bytes.” Nonetheless, it's very useful, and there are a lot of utility methods on it, including ones to convert to and from C++ and C strings.
 
-`alloc_slice` is a subclass that *does* own memory. It always points to a heap block that it manages. The heap block  is reference-counted, so it's freed when the last `alloc_slice` pointing to it goes out of scope.
+`alloc_slice` is a subclass that *does* own memory. It always points to a heap block that it manages. The heap block is reference-counted, so it's freed when the last `alloc_slice` pointing to it goes out of scope.
 
-> **Note:** The null slice is `{NULL, 0}`. You test a slice for null by comparing its pointer (buf) with NULL. Comparing its size with 0 isn't the same: it's possible to have an empty but non-null slice. (C++ `slice` has a `bool` conversion operator that tests for null.)
+> **Note:** The null slice is `{NULL, 0}`. You test a slice for null by comparing its pointer (`buf`) with NULL. Comparing its size with 0 isn't the same: it's possible to have an empty but non-null slice. (C++ `slice` has a `bool` conversion operator that tests for null.) It is, however, illegal to have a slice with a null pointer but nonzero size.
 
 ### In C++
 
-A slice literal can be written as a string literal with `_sl` appended, e.g. `"something"_sl`. The C++ `alloc_slice` manages ref-counting automatically.
+A slice literal can be written as a string literal with `_sl` appended, e.g. `"something"_sl`. 
+
+The constant `nullslice` represents a null slice.
+
+The C++ `alloc_slice` manages ref-counting automatically.
 
 ### In C
 
 In C, these types are called `FLSlice` and `FLSliceResult`, and an `FLSlice` literal can be written as `FLSTR("something")`.
 
-As usual, reference-counting is up to you in C: when an `FLSliceResult` is returned from an API call,  you are responsible for calling `FLSliceResult_Release` when you're done with it.
+The constant `kFLSliceNull` represents a null slice.
+
+As usual, reference-counting is up to you in C: **whenever an `FLSliceResult` is returned from an API call,  you are responsible for calling `FLSliceResult_Release` when you're done with it.**
 
 ## 3. Type Testing and Conversion
 
@@ -176,11 +184,9 @@ You can create a mutable collection from scratch by calling `MutableArray::newAr
 * `kFLDeepCopy`: Nested mutable collections will also be copied. This is useful if you want to ensure that no other references can modify the object tree.
 * `kFLDeepCopyImmutables`: Immutable collections (and scalars) are also copied. The resulting object tree is now entirely heap-based, detached from any parsed Fleece data, so there's no danger of dangling references if that data is invalidated.
 
-Mutable collections have a group of `set`  methods to store values of different types at a particular index/key, and a `remove` method to remove them. MutableArray also has `append` methods to add values at the end.
+Mutable collections have a `set` method to store a value at a particular index/key, and a `remove` method to remove one. MutableArray also has `append` to add a value at the end. The setters return a special `Slot` type, which is a reference to where the value is stored; `Slot` has setter methods that store different types into it. For example, to store 17 into the first item of an array, call `array.set(0).setInt(17)`.
 
 > **Note:** Collections can contain `null` values, but not `NULL`.
-
-The setter API has changed recently. In the older form, each setter method has multiple variants to handle all the data types, e.g. `Array::setInt`, `Array::setString`, `Dict::setInt`, `Dict::setString`. In the newer form, the setter methods are type-agnostic: they're just given an index/key and return a special `Slot` reference; then there are other methods that take that `Slot` and store different types into it. For example, `array.setInt(0, 17)` would become `array.set(0).setInt(17)`.
 
 `MutableArray` and `MutableDict` also have the slightly-confusing-but-useful methods `getMutableArray` and `getMutableDict`. These are very useful when you have an immutable collection and want to make a mutable copy of it with some nested values changed.
 
@@ -230,6 +236,7 @@ while (NULL != (value = FLDictIterator_GetValue(&iter))) {
     FLDictIterator_Next(&iter);
 }
 ```
+
 
 
 # III. Reading And Writing
