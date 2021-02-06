@@ -327,3 +327,7 @@ There are two ways to generate JSON from Fleece:
 [JSON5](http://json5.org/) is a superset of JSON syntax that adds some JavaScript sugar for convenience. You can use single or double quotes; you can omit the quotes around keys; you can leave trailing commas at the end of a collection ... it's wonderful. 🤩
 
 All of Fleece's JSON APIs support JSON5. You just need to change the method name slightly or pass an optional parameter; see the API docs for details.
+
+# IV. Advanced Topics
+
+Ready for more? Continue to the [[Advanced Fleece]] document, if you dare!
