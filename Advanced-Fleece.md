@@ -2,7 +2,7 @@
 
 This is a continuation of [[Using Fleece]] that dives into more features, some of which get pretty esoteric.
 
-## Docs
+## 1. Docs
 
 A `Doc` is a container for holding an encoded Fleece document. It retains the `alloc_slice` holding the data, and lets you access its root value. So in a way it’s just a fancy form of `Value::fromData()`. But that’s only the tip of the iceberg.
 
@@ -24,7 +24,7 @@ A similar situation happens if you make a mutable copy of an immutable Dict or A
 
 Docs are also required for using Fleece documents that were encoded with shared keys; but we haven’t talked about those yet, so this will be described later in the Shared Keys section.
 
-## KeyPaths
+## 2. KeyPaths
 
 A `KeyPath` object represents a sequence of Dict and/or Array lookups. It’s a useful and efficient shortcut for finding values deep inside documents.
 
@@ -38,7 +38,7 @@ Once you’ve created a KeyPath you can call its `eval` method and pass in any V
 
 >**Note:**  Try to create a single KeyPath object for a given specifier and use it multiple times, instead of creating it every time you want to use it. Evaluating a KeyPath is faster than manual lookup, but the cost of creating it will outweigh that if you only use it once.
 
-## Deep Iterators
+## 3. Deep Iterators
 
 A `DeepIterator` performs a recursive traversal of a Value. It’s similar to an Array or Dict iterator, except that it will dive into nested Arrays and Dicts and iterate those too. First the root itself is visited, then all the items in the root container, then all the items in its first sub-container, etc. (So it's breadth-first within a container, but depth-first overall.)
 
@@ -52,7 +52,7 @@ At every step in the iteration, a number of properties are available:
 
 You can also call `skipChildren()` to tell the iterator not to visit the children of the current value (if it’s a collection.)
 
-## Shared Keys
+## 4. Shared Keys
 
 In some use cases (like a database) you may have large numbers of Fleece documents that have similar schemas. In particular, they’re likely to use a common set of dict keys. These strings are usually short, but their size will add up if every document contains them.
 
@@ -78,7 +78,7 @@ Why is this necessary? If you look up a key in a Dict, and that Dict was encoded
 
 >**Note:**  You might wonder why the Dict itself can’t keep a pointer to the SharedKeys. The reason is that the Dict is literally just a pointer to a read-only object baked into the encoded data. It has no mutable state of its own.
 
-## JSON Deltas
+## 5. JSON Deltas
 
 Fleece has a **delta encoder** that can find the differences between two Fleece values, a _source_ and a _destination_, and encode them in a fairly compact form called a _delta_ (expressed in JSON, for compatibility.) The delta can subsequently be applied to the original source value, producing the destination value.
 
