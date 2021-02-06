@@ -1,3 +1,5 @@
+_version 1.0: February 5, 2021_
+
 # IV. Advanced Topics
 
 This is a continuation of [[Using Fleece]] that dives into more features, some of which get pretty esoteric.
