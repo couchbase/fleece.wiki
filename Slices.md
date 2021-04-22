@@ -38,7 +38,7 @@ A slice points to the range of memory from address `buf` to address `buf + size`
 
 Slices are a convenient language-independent way to represent strings, since unlike a `char*` they don’t require a trailing zero byte. (In fact, a slice is nearly identical to a C++ `string_view`.)
 
-## 2. BASIC SLICES (`slice`, `FLSlice`)
+## 2. BASIC SLICES (slice, FLSlice)
 
 Two important properties of slices:
 
@@ -176,7 +176,7 @@ FLSliceResult_Release(n);
 
 Whenever a function returns `FLSliceResult`, that means it returns a reference that the caller must later release. (Unless the returned value happened to be null.)
 
-### `FLHeapSlice`
+### FLHeapSlice
 
 `FLHeapSlice`, in the C API, is a bit of an odd duck. It’s an alias for FLSlice, but indicates that the value stored therein is actually an `FLSliceResult`, i.e. its `buf` points to a managed block. This can allow the caller to “promote” it to an `FLSliceResult` without having to copy the data.
 
@@ -263,7 +263,7 @@ Most of the common API of `slice` and `alloc_slice` is defined in their common b
 * `hash` returns a 32-bit hash code of the contents.
 * `copyTo` calls `memcpy` to copy the entire slice to a destination address.
 
-**`alloc_slice` API:**
+**alloc\_slice API:**
 
 * You can construct an `alloc_slice` in a number of ways: with a pointer and a size, with a begin and an end pointer, with an `FLSlice` or `FLSliceResult`. In all these cases it _copies_ the contents of the source into a new ref-counted heap block.
 * You can also construct an `alloc_slice` with a size alone, in which case it allocates a block of the given size but uninitialized (garbage) contents.
