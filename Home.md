@@ -2,6 +2,7 @@
 
 * [[Using Fleece]]
 * [[Advanced Fleece]]
+* [[Slices]] — a core data structure used in Fleece
 * [FAQ](https://github.com/couchbaselabs/fleece/blob/master/README.md#faq)
 * [Platform & compiler compatibility](https://github.com/couchbaselabs/fleece/blob/master/README.md#requirements--compatibility)
 * [Shared Keys](https://github.com/couchbaselabs/fleece/blob/master/SharedKeys.md)
