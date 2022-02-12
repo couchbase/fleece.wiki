@@ -1,10 +1,10 @@
-_Version 1.2 … 27 January 2020_
+_Version 1.3 … Feb 11, 2022_
 
 This document is a guide to the [Fleece](https://github.com/couchbaselabs/fleece) APIs for C and C++, at a higher level than the API docs in the headers.
 
 # I. Concepts
 
-To begin with, I'll explain the concepts behind the API without the language-specific details of types and methods. Those will come next.
+To begin with, I'll explain the concepts behind the API, without the language-specific details of types and methods. Those will come next.
 
 ## 1. Values
 
@@ -14,7 +14,7 @@ Fleece's data model is almost identical to [JSON](http://json.org/)'s, with the 
 
 When Fleece-encoded data is parsed, it isn't converted into heap-allocated objects. Instead, the Fleece objects used in the API *point directly into the encoded data*. This means the parsing is incredibly fast and allocates no memory! 
 
-> **Warning:** The downside of this is that if the encoded data is invalidated, for example by freeing the heap block containing it, all the Fleece objects are invalidated too, and accessing them will likely return garbage or crash.
+> **Warning:** The downside of this is that if the encoded data is invalidated, for example by freeing the heap block containing it, all the Fleece objects are invalidated too, and accessing them will likely return garbage or crash. There is a `Doc` class that helps by acting as a safer ref-counted container for the data.
 
 These Fleece objects are **immutable**, since they're frozen inside the encoded data block. So how do you create new ones? There are two ways: with an Encoder, or using mutable objects.
 
@@ -104,7 +104,7 @@ In C++, they're classes that act as “smart pointers”, even though you don't 
 
 ## 2. Supporting Types: Slices
 
-We need to mention a few support types that are lower-level than values. These are used to represent both strings and binary data blobs.
+We need to mention a few support types that are lower-level than values. These are used to represent both strings and binary data blobs. They have [[more extensive documentation|Slices]], but here's a short intro:
 
 A `slice` is a simple struct consisting of a pointer and a length. All it does is point to a range of memory. It doesn't imply any ownership; it just says “over *here*, for *this* many bytes.” Nonetheless, it's very useful, and there are a lot of utility methods on it, including ones to convert to and from C++ and C strings.
 
@@ -175,8 +175,8 @@ This works because `type()` called on a `NULL` Value returns `kFLUndefined`.
 The collection API should be pretty familiar if you've used other frameworks...
 
 *  Array and Dict both have a `count` property, and a boolean `empty` property (for convenience, and because in some cases it can take longer to determine the actual count than to just check if the collection is empty.)
-* Arrays are indexed by (unsigned) integers starting at zero. Getting an index past the end of an array just returns NULL.
-* Dicts are indexed by strings. If the Dict doesn't contain the key you requested, it returns NULL.
+*  Arrays are indexed by (unsigned) integers starting at zero. Getting an index past the end of an array just returns NULL.
+*  Dicts are indexed by strings. If the Dict doesn't contain the key you requested, it returns NULL.
 
 ### Mutable Collections
 
@@ -252,11 +252,11 @@ As described previously, an `Encoder` is an object that generates encoded Fleece
 1. Construct an `Encoder`
 2. Tell the encoder to begin a collection: `beginArray` or `beginDict`
 3. Write values to the encoder, which adds them to the collection:
-1. If the collection is a dictionary, call writeKey to define the key for the value.
-2. To write a scalar, call: `writeNull`, `writeBool`, `writeInt`, etc.
-3. To write a collection, recursively perform steps 2–4: Begin the collection, write values, end it.
-4. End the collection: `endArray` or `endDict`
-5. Call `finish`, which returns the encoded data
+4. If the collection is a dictionary, call writeKey to define the key for the value.
+5. To write a scalar, call: `writeNull`, `writeBool`, `writeInt`, etc.
+6. To write a collection, recursively perform steps 2–4: Begin the collection, write values, end it.
+7. End the collection: `endArray` or `endDict`
+8. Call `finish`, which returns the encoded data
 
 The most recently begun collection is the “current collection” that values will be added to. When that collection is ended, the containing collection becomes current.
 
@@ -292,9 +292,15 @@ The individual `begin`/`end`/`write` methods return false on error, but it's eas
 
 ## 2. Parsing Fleece
 
-`Value::fromData` takes a slice pointing to a block of Fleece data, and returns a pointer to its root object. (This pointer is not heap-allocated; it points inside the input data.) If the data isn't valid, `NULL` is returned.
+The fastest, most dangerous way to parse Fleece is to call `Value::fromData`, which takes a slice pointing to a block of Fleece data, and returns a pointer to its root object. (This pointer is not heap-allocated; it points inside the input data.) If the data isn't valid, `NULL` is returned. 
 
-This method takes a *trust* parameter, whose value can be `kFLTrusted` or `kFLUntrusted`. This determines how much checking is done. Untrusted data is thoroughly scanned to make sure it's valid, at least to the extent that it won't lead to a crash. Trusted data goes through less (but some) checking. It's a speed vs. security tradeoff.
+On the plus side, this allocates no memory; its only overhead is a quick scan through the data to make sure it’s not corrupted. The drawback is that you bear full responsibility for making sure the lifespan of that block of encoded data outlives any of the object pointers you got from it.
+
+The better way to parse Fleece is to use a `Doc` object. Its constructor takes an `alloc_slice` containing Fleece data – this has to be heap-allocated, but it’s ref-counted, and the Doc takes ownership and ensures the data stays alive as long as it does. And Doc itself is ref-counted, so it’s easier to manage. There’s more documentation of Doc on the [[Advanced Fleece]] page.
+
+### Trust
+
+Both methods of parsing take a *trust* parameter, whose value can be `kFLTrusted` or `kFLUntrusted`. This determines how much checking is done. Untrusted data is thoroughly scanned to make sure it's valid, at least to the extent that it won't lead to a crash. Trusted data goes through less (but some) checking. It's a speed vs. security tradeoff.
 
 
 > **Warning:** For security reasons, always use `kFLUntrusted` if the data comes from the network, or from an arbitrary file. Only use `kFLTrusted` if the data is under your control — e.g. a record inside a database inside your app, or if the data has already passed a previous untrusted parse, or if you just encoded it yourself. Trusting corrupt or malicious data could cause Fleece to read outside the data's bounds in memory, resulting in garbage or crashes.
