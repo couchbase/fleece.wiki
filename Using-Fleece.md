@@ -241,6 +241,17 @@ while (NULL != (value = FLDictIterator_GetValue(&iter))) {
 }
 ```
 
+**WARNING:** It is illegal to call `FLArrayIterator_Next` or `FLDictIterator_Next` when the iterator's already at the end! In particular, do not do this:
+
+```c
+// Incorrect code, for demonstration only:
+do {
+    value = FLDictIterator_GetValue(&iter);
+    if (value) { ... }
+} while (FLDictIterator_Next(&iter));    // wrong! ☠️
+```
+
+This looks reasonable, but if `myDict` is empty the iterator starts out at the end, so the first call to `FLDictIterator_Next` is already illegal. The recommended loop in the first listing avoids this problem.
 
 
 # III. Reading And Writing
