@@ -2,18 +2,18 @@ Fleece includes some utility classes for reference-counting objects. For various
 
 ## `RefCounted`
 
-Any class to be ref-counted must inherit from `fleece::RefCounted`, which provides the refCount field and the retain/release logic. It has almost no visible API. Its destructor is virtual so that its `_release` method can delete the object correctly, calling subclass destructors.
+Any class to be ref-counted must inherit from `[fleece::RefCounted][REFCOUNTED]`, which provides the refCount field and the retain/release logic. It has almost no visible API. Its destructor is virtual so that its `_release` method can delete the object correctly, calling subclass destructors.
 
 Important rules:
 
 - RefCounted objects must only be heap-allocated. The preferred way is to call `make_retained<>` (q.v.)
 - RefCounted objects must never be explicitly deleted. For this reason the destructor is protected, and overrides should be protected too.
 
-It's fine to pass pointers to RefCounted objects as function parameters. Any function taking such a parameter can assume that the caller has a secure reference to the object that will remain valid until it returns. (There are some edge cases where this can break down, e.g. if the callee calls something that triggers the caller to release its reference, but they're uncommon; the workaround is for the caller to use a `Ref<>` to keep the object alive for the duration of the call.)
+It's common to pass pointers to RefCounted objects as function parameters. Any function taking such a parameter can assume that the caller has a secure reference to the object, which will remain valid until it returns. (There are some edge cases where this can break down, e.g. if the callee calls something that triggers the caller to release its reference, but they're uncommon; the workaround is for the caller to use a `Ref<>` to keep the object alive for the duration of the call.)
 
 There are standalone functions `retain()` and `release()` but you shouldn't call them unless you have a special use case and really know what you're doing. Instead you should use...
 
-## `Ref<>` and `Retained<>`.
+## `Ref<>` and `Retained<>`
 
 These are typical smart-pointer templates, similar to `std::shared_ptr`, that hold a strong reference to a RefCounted object; that is, the object is retained when assigned to a `Ref<>` or `Retained<>` variable, and it's released if it's replaced by another reference or when the `Ref<>` destructs.
 
@@ -40,13 +40,13 @@ In the codebase you may see this older idiom too, which is equivalent:
 Retained<Foo> myFoo = new Foo(1234);
 ```
 
-Using `make_retained` is preferable because it hides the existence of the 'naked' object in its newborn state where it has no references yet. It also prevents mistakes like this:
+This is semi-deprecated because it exposes the existence of the 'naked' object in its newborn state where it has no references yet. It also prevents mistakes like this:
 
 ```c++
 auto myFoo = new Foo(1234);    // ☠️ wrong!
 ```
 
-The above creates a raw pointer `myFoo` pointing to an object with a ref-count of zero. This won't cause problems ... until something else retains and then releases that object, upon which the release will delete it (because its ref-count dropped back to zero.)
+The above creates a raw `Foo*` that points to an object with a ref-count of _zero_. This won't cause problems immediately ... but when something retains and then releases that object, the release will delete it (because its ref-count dropped back to zero.)
 
 ### Implicit conversion to pointer
 
@@ -69,7 +69,7 @@ Foo* foo = returnsFoo();    // ☠️ wrong and illegal
 
 If this compiled, it would result in the variable `foo` holding a pointer without a strong reference, which might point to a deleted object. The temporary `Ref<Foo>` object returned by the function would destruct at the end of that line, releasing the object and leaving a dangling pointer.
 
-Unfortunately that means you can't do the following, which is safe; C++ doesn't have fine enough control over lifetimes to make the below legal while keeping the last example an error.
+Unfortunately that means you can't do the following, which _is_ safe; C++ doesn't have fine enough control over lifetimes to make the below legal while keeping the last example an error.
 
 ```
 useFoo(returnsFoo());    // 🙁 won't compile
@@ -83,5 +83,19 @@ It's fine to assign a `Ref` to a `Retained`, or pass a `Ref` to a parameter of t
 
 If you have a `Retained` that you _know_ is non-null, you can call `asRef()` on it to coerce it to a `Ref`. This method will fail at runtime if the value is null.
 
+## Thread Safety
 
+The internal retain/release operations are done with atomic instructions so they're thread-safe: it's OK if a `RefCounted` object gets retained and released concurrently on different threads.
+
+However, the `Ref` / `Retained` template is _not_ thread-safe; that means it's unsafe to mutate it (change its value) on one thread while the value might be concurrently read or mutated on another thread. In most cases this isn't an issue, but if it is, you'll need to use a mutex or some equivalent to prevent concurrent access.
+
+## Optimization
+
+A single retain or release doesn't take long, or use much code, but they're ubiquitous (in LiteCore at least) so they add up. Here are some tips:
+
+- If instances of a class will only have one owner, use `std::unique_ptr` instead of `RefCounted`.
+- We consider it OK to pass plain pointers to RefCounted objects, as long as there aren't circumstances that could cause the strong ref you're passing to be invalidated during the call.
+- Use `std::move` when possible when copying a `Ref`; it avoids a retain/release.
+
+[REFCOUNTED]: https://github.com/couchbase/fleece/blob/master/API/fleece/RefCounted.hh
 [RVALUE]: https://blog.vero.site/post/rvalue-references
