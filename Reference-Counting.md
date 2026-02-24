@@ -2,7 +2,7 @@ Fleece includes some utility classes for reference-counting objects. For various
 
 ## `RefCounted`
 
-Any class to be ref-counted must inherit from `[fleece::RefCounted][REFCOUNTED]`, which provides the refCount field and the retain/release logic. It has almost no visible API. Its destructor is virtual so that its `_release` method can delete the object correctly, calling subclass destructors.
+Any class to be ref-counted must inherit from [`fleece::RefCounted`][REFCOUNTED], which provides the refCount field and the retain/release logic. It has almost no visible API. Its destructor is virtual so that its `_release` method can delete the object correctly, calling subclass destructors.
 
 Important rules:
 
